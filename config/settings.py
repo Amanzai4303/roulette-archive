@@ -34,11 +34,6 @@ DEBUG = False
 
 ALLOWED_HOSTS = ['Amanzai.pythonanywhere.com']
 
-STORAGES = {
-    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
-}
-
 # Application definition
 
 INSTALLED_APPS = [
