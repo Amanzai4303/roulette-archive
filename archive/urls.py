@@ -8,6 +8,7 @@ urlpatterns = [
     path("login/", views.login_view, name="login"),
     path("logout/", views.logout_view, name="logout"),
     path("", views.home, name="home"),
+    path("batch/<int:batch_id>/", views.batch_detail, name="batch_detail"),
 
     path("api/batches/", views_api.api_batch_list, name="api_batch_list"),
     path("api/batches/create/", views_api.api_batch_create, name="api_batch_create"),

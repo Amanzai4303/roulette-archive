@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="app">
+
+  <div class="row">
+    <a href="{% url 'archive:home' %}" class="back-button">← Back to batches</a>
+  </div>
+
+  <section class="panel">
+    <h2 id="active-batch-title">Loading…</h2>
+    <div class="batch-meta" id="batch-meta"></div>
+
+    <div class="row">
+      <button id="btn-close-batch" class="secondary">Close batch</button>
+      <button id="btn-delete-batch" class="danger">Delete batch</button>
+    </div>
+
+    <textarea id="paste-input" rows="12" placeholder="Paste spin numbers here (one per line, or tab-separated columns). Use - for gaps. Ctrl+Enter saves."></textarea>
+
+    <div class="row">
+      <button id="btn-preview" class="secondary">Preview (no save)</button>
+      <button id="btn-save">Save to batch</button>
+      <span id="status" class="status"></span>
+    </div>
+
+    <div class="row" id="pdf-upload-row">
+      <label>Or upload a PDF
+        <input type="file" id="pdf-file" accept=".pdf,application/pdf">
+      </label>
+      <button id="btn-pdf-preview" class="secondary">Preview PDF</button>
+      <button id="btn-pdf-save">Save PDF to batch</button>
+    </div>
+
+    <div id="result-section" hidden>
+      <div class="row">
+        <h3>Result</h3>
+        <span id="result-summary" class="result-summary"></span>
+        <button id="btn-copy" class="secondary">Copy result</button>
+      </div>
+      <div id="result-grid" class="result-columns"></div>
+    </div>
+  </section>
+
+  <div id="batch-context" data-batch-id="{{ batch_id }}" hidden></div>
+</div>
+{% endblock %}

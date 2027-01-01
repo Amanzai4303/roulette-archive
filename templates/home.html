@@ -10,46 +10,14 @@
       <label>Date <input type="date" id="new-date"></label>
       <label>Label <input type="text" id="new-label" placeholder="e.g. Tisch 1"></label>
       <button id="btn-create">Create batch</button>
+      <span id="status" class="status"></span>
     </div>
     <div class="row">
       <label>Filter by date <input type="date" id="filter-date"></label>
-      <button id="btn-clear-filter" class="secondary">Clear filter</button>
+      <button id="btn-filter-clear" class="secondary">Clear filter</button>
     </div>
     <div id="batch-count" class="batch-count"></div>
     <ul id="batch-list" class="batch-list"></ul>
-  </section>
-
-  <section class="panel" id="batch-panel" hidden>
-    <h2>Active batch — <span id="active-batch-title"></span></h2>
-
-    <div class="row">
-      <button id="btn-close-batch" class="secondary">Close batch</button>
-      <button id="btn-delete-batch" class="danger">Delete batch</button>
-    </div>
-
-    <textarea id="paste-input" rows="12" placeholder="Paste spin numbers here (one per line, or tab-separated columns). Use - for gaps. Ctrl+Enter saves."></textarea>
-
-    <div class="row">
-      <button id="btn-preview" class="secondary">Preview (no save)</button>
-      <button id="btn-save">Save to batch</button>
-      <span id="status" class="status"></span>
-    </div>
-
-    <div class="row" id="pdf-upload-row">
-      <label>Or upload a PDF
-        <input type="file" id="pdf-file" accept=".pdf,application/pdf">
-      </label>
-      <button id="btn-pdf-preview" class="secondary">Preview PDF</button>
-      <button id="btn-pdf-save">Save PDF to batch</button>
-    </div>
-
-    <div id="result-section" hidden>
-      <div class="row">
-        <h3>Result</h3>
-        <button id="btn-copy" class="secondary">Copy result</button>
-      </div>
-      <div id="result-grid" class="result-grid"></div>
-    </div>
   </section>
 
 </div>

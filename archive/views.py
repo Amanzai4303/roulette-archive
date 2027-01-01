@@ -60,3 +60,8 @@ def logout_view(request):
 @login_required
 def home(request):
     return render(request, "home.html")
+
+
+@login_required
+def batch_detail(request, batch_id):
+    return render(request, "batch_detail.html", {"batch_id": batch_id})

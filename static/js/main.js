@@ -179,7 +179,9 @@ function detectPatterns(entries) {
       const label = document.createElement("span");
       label.className = "batch-label";
       label.textContent = `${b.date}${b.label ? " — " + b.label : ""} (${b.entry_count})`;
-      label.addEventListener("click", () => openBatch(b.id));
+      label.addEventListener("click", () => {
+        window.location.href = "/batch/" + b.id + "/";
+      });
       li.appendChild(label);
 
       const del = document.createElement("button");
@@ -218,7 +220,12 @@ function detectPatterns(entries) {
     if (!currentBatchId) return;
     const title = $("#active-batch-title").textContent;
     if (!confirm(`Delete batch "${title}"?\n\nThis cannot be undone.`)) return;
-    await removeBatch(currentBatchId);
+    const r = await fetch(`/api/batches/${currentBatchId}/delete/`, {
+      method: "DELETE",
+      headers: { "X-CSRFToken": getCookie("csrftoken") || "" },
+    });
+    if (!r.ok) { setStatus("delete failed", "error"); return; }
+    window.location.href = "/";
   }
 
   async function removeBatch(id) {
@@ -227,25 +234,6 @@ function detectPatterns(entries) {
       headers: { "X-CSRFToken": getCookie("csrftoken") || "" },
     });
     if (!r.ok) { setStatus("delete failed", "error"); return; }
-    if (id === currentBatchId) {
-      currentBatchId = null;
-      currentEntries = [];
-      $("#batch-panel").hidden = true;
-      $("#result-section").hidden = true;
-    }
-    await loadBatchList();
-  }
-
-  // --- date filter ---------------------------------------------------------
-
-  async function applyFilter() {
-    filterDate = $("#filter-date").value;
-    await loadBatchList();
-  }
-
-  async function clearFilter() {
-    $("#filter-date").value = "";
-    filterDate = "";
     await loadBatchList();
   }
 
@@ -254,8 +242,7 @@ function detectPatterns(entries) {
     const label = $("#new-label").value;
     const { ok, body } = await apiPost("/api/batches/create/", { date, label });
     if (!ok) { setStatus(body.error || "create failed", "error"); return; }
-    await loadBatchList();
-    await openBatch(body.id);
+    window.location.href = "/batch/" + body.id + "/";
   }
 
   async function openBatch(id) {
@@ -263,21 +250,39 @@ function detectPatterns(entries) {
     if (!ok) { setStatus("load failed", "error"); return false; }
     currentBatchId = id;
     currentEntries = body.entries || [];
-    $("#batch-panel").hidden = false;
     $("#active-batch-title").textContent =
       `${body.date}${body.label ? " — " + body.label : ""}` +
       (body.is_closed ? " [closed]" : "");
+
+    // Status badge: open / closed but still editable today / locked
+    const meta = $("#batch-meta");
+    meta.innerHTML = "";
+    const badge = document.createElement("span");
+    if (!body.is_closed) {
+      badge.className = "badge";
+      badge.textContent = "open";
+    } else if (body.editable) {
+      badge.className = "badge closed-editable";
+      badge.textContent = "closed — editable today";
+    } else {
+      badge.className = "badge locked";
+      badge.textContent = "locked";
+    }
+    meta.appendChild(badge);
+
     $("#btn-close-batch").disabled = body.is_closed;
     $("#btn-save").disabled = !body.editable;
+    $("#btn-pdf-save").disabled = !body.editable;
     $("#btn-preview").disabled = false;
     if (currentEntries.length > 0) {
       $("#result-section").hidden = false;
       renderResult(currentEntries);
     } else {
       $("#result-section").hidden = true;
+      const summary = $("#result-summary");
+      if (summary) summary.textContent = "";
     }
     setStatus(body.editable ? "" : "locked (closed on a previous day)", body.editable ? "" : "error");
-    await loadBatchList();
     return true;
   }
 
@@ -529,24 +534,46 @@ function renderResult(entries) {
   // --- wire it up ----------------------------------------------------------
 
   document.addEventListener("DOMContentLoaded", () => {
-    $("#new-date").value = new Date().toISOString().slice(0, 10);
-    $("#btn-create").addEventListener("click", createBatch);
-    $("#btn-close-batch").addEventListener("click", closeBatch);
-    $("#btn-delete-batch").addEventListener("click", deleteBatch);
-    $("#filter-date").addEventListener("change", applyFilter);
-    $("#btn-clear-filter").addEventListener("click", clearFilter);
-    $("#btn-preview").addEventListener("click", previewPaste);
-    $("#btn-save").addEventListener("click", savePaste);
-    $("#btn-pdf-preview").addEventListener("click", () => uploadPdf(true));
-    $("#btn-pdf-save").addEventListener("click", () => uploadPdf(false));
-    $("#btn-copy").addEventListener("click", copyResult);
-    $("#paste-input").addEventListener("keydown", (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-        e.preventDefault();
-        savePaste();
-      }
-    });
-    loadBatchList();
+    const hasBatchList = !!document.getElementById("batch-list");
+    const hasBatchDetail = !!document.getElementById("batch-context");
+
+    if (hasBatchList) {
+      // Home page — batch list
+      $("#new-date").value = new Date().toISOString().slice(0, 10);
+      $("#btn-create").addEventListener("click", createBatch);
+      $("#filter-date").addEventListener("change", (e) => {
+        filterDate = e.target.value || null;
+        loadBatchList();
+      });
+      $("#btn-filter-clear").addEventListener("click", () => {
+        filterDate = null;
+        $("#filter-date").value = "";
+        loadBatchList();
+      });
+      loadBatchList();
+    }
+
+    if (hasBatchDetail) {
+      // Batch detail page
+      const ctx = $("#batch-context");
+      currentBatchId = parseInt(ctx.dataset.batchId, 10);
+
+      $("#btn-close-batch").addEventListener("click", closeBatch);
+      $("#btn-delete-batch").addEventListener("click", deleteBatch);
+      $("#btn-preview").addEventListener("click", previewPaste);
+      $("#btn-save").addEventListener("click", savePaste);
+      $("#btn-pdf-preview").addEventListener("click", () => uploadPdf(true));
+      $("#btn-pdf-save").addEventListener("click", () => uploadPdf(false));
+      $("#btn-copy").addEventListener("click", copyResult);
+      $("#paste-input").addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+          e.preventDefault();
+          savePaste();
+        }
+      });
+
+      openBatch(currentBatchId);
+    }
   });
 
 })();
