@@ -91,8 +91,11 @@ def parse_spins_full(text: str, order=None, auto_split: bool = True):
 
     Gap semantics (v1):
         - A cell whose entire content is dashes (e.g. "-", "--", "- -") -> 1 gap
-        - Multiple cells with dashes in the same row -> 1 gap per cell
-          (so "- \t -" in multi-column paste = 2 gap rows)
+        - Row-major: if EVERY cell in a row is dashes (e.g. "- \t - \t -",
+          a Wiesbaden-style multi-column paste of one gap spin) the whole row
+          collapses to ONE gap token, not one per cell.
+        - Mixed rows keep one gap per dash cell (so "12 \t -" still = 12, gap).
+        - Column-major: one gap per dash cell (order there is per-column).
     """
     if order is None:
         order = _detect_order(text)
@@ -131,9 +134,16 @@ def _collect_single_column(lines):
 def _collect_multi_row_major(lines):
     tokens = []
     for ln_no, ln in enumerate(lines, 1):
-        for cell in ln.split("\t"):
-            c = cell.strip()
-            if c:
+        cells = [c.strip() for c in ln.split("\t") if c.strip()]
+        if not cells:
+            continue
+        # If ALL cells in this row are dashes (e.g. "- \t - \t -" from a
+        # Wiesbaden-style multi-column paste), the row represents ONE gap
+        # spin, not multiple. Collapse to a single gap token.
+        if all(GAP_RE.match(c) for c in cells):
+            tokens.append((ln_no, cells[0]))
+        else:
+            for c in cells:
                 tokens.append((ln_no, c))
     return tokens
 
